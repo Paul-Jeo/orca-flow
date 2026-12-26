@@ -1,48 +1,44 @@
-# 本机派工和恢复
+# 本机派工和恢复（v2 极速版）
 
-## 预检
+## 预检（按需，不做无谓仪式）
 
-1. 应用本机 `orca-cli`、`orchestration` 技能，只加载当前二进制对应的指南。使用 Orca 提供的 `ORCA_CLI_COMMAND`，未设置时按指南选定本机 CLI。以下代码适用于本机 Windows PowerShell，所有路径和 Run 按当前任务解析，不能沿用上个工作区的 ID。
-2. 运行 `check` 验证本机 Orca 运行时与当前会话就绪，及 `doctor` 核对本工作区的角色目录。推荐主控为 **Antigravity · Gemini 4 Neon（界面选 `Extra high`，通道 A 小活选 `High`；CLI 参数对应 `xhigh` / `high`）**，同时兼容你选用的其他旗舰主控会话。`doctor` 会输出 `opusAvailable` 与 `fallbackReady`（对应 `GPT-6.3-Astra / xhigh` 兜底）；目录表示可选择，不代表有额度。无法读取非必要角色的目录时，仅在当前任务需要该角色前复核。启动后核对回执及实际身份，有偏差就停止依赖该结果的任务。
-3. 查看当前 Run。需要派工的新目标使用 `orchestration run-create --environment local --objective "具体目标" --json` 取得 Run ID（通道 A 直做不派 Worker，不建 Run）。中断续做时先查 `run-list`、`run-show`、`task-list`、`worker-list` 与本地记录，所有命令均带 `--environment local`。核实项目、原协调人及活跃任务。已绑定的目标直接继续。`run-use` 只保留选中 Run 的绑定，其他 Run 仍活跃时不要覆盖。仅在确认无人重复协调、不会打断别的任务时按指南恢复，并再次检查 `run-current`。运行中间记录放在 `~/.local/state/orca-flow/实际RunID/`，不把内部材料写入业务项目。
-4. 每个 Worker 一份独立的 UTF-8 任务文件，写清目标意图（`Intent`）、基线版本、输入、可改范围、禁区、验收与实测证据格式。审查任务必须给出完整差异所在工作区、可重现基线、机器门禁结果；复审任务必须附上轮主控已接受的 `BLOCKER` 清单并限定仅做增量复核。`flow.py` 会自动把 `references/worker-rules.md`（Worker 公共底线）与角色职责拼到最终任务书头部，主控无需重复手抄公共纪律。读写边界是角色指令，审查前后比对工作区差异。敏感信息、生产凭据和无关历史不传。用户指定本机运行时，按指南在任务书最后另起一行写 `Placement: this machine (local), the user named it.`。跨机、WSL、SSH 不在此本机配置范围。
+1. 应用本机 `orca-cli`、`orchestration` 技能，使用 `ORCA_CLI_COMMAND`（未设置时按指南选定本机 CLI）。以下代码适用于本机 Windows PowerShell，所有路径和 Run 按当前任务解析。
+2. **仅首次会话、切换环境或排障时**运行 `flow.py check` / `doctor`；**常规派单直接发车，不再每轮重复跑 `check / doctor / preview`**。推荐主控为本机 **Antigravity · Gemini 4 Neon（常规 `High`，复杂重构 `Extra high` / `xhigh`）**。
+3. 查看或新建当前 Run：需要派工的新目标用 `orchestration run-create --environment local --objective "具体目标" --json` 取得 Run ID（通道 A 直做不建 Run）。中断续做时查 `run-list` / `worker-list` 与本地 `progress.md`。运行中间记录放 `~/.local/state/orca-flow/实际RunID/`，绝不写进业务仓库。
+4. **短而准的任务书**：每个 Worker 一份独立 UTF-8 任务文件，简单/配置/脚本任务压在 **20–40 行内**，只写清 `Intent`、基线、精确可改范围、禁区、**本机快测命令（明示禁跑全仓 `npm test`）** 与是否授权直接提交开 Draft/Ready PR。`flow.py` 自动注入 `worker-rules.md` 与角色职责，主控绝不重复手抄。用户指定本机运行时末行加 `Placement: this machine (local), the user named it.`。
 
-## 调度
+## 极速调度与角色选择
 
 ```powershell
 $flow = Join-Path $HOME '.agents\skills\orca-flow\scripts\flow.py'
-$cli = if ($env:ORCA_CLI_COMMAND) { $env:ORCA_CLI_COMMAND } elseif ($env:ORCA_DEV_REPO_ROOT) { 'orca-dev' } else { 'orca' }
-python -X utf8 -B $flow check
-python -X utf8 -B $flow doctor
-$run = (& $cli orchestration run-current --environment local --json | ConvertFrom-Json).result.runId
-if (-not $run) { throw '尚未绑定本次目标的 Run' }
 $dir = Join-Path $HOME ".local\state\orca-flow\$run"
 New-Item -ItemType Directory -Path $dir -Force | Out-Null
+
+# 常规简单/配置/单点任务：直接 --fast（medium 档位）+ --launch（省掉预检与 preview 往返）
+python -X utf8 -B $flow worker fullstack --run $run --tier standard --scope feat-x --fast --worktree new-top-level --repo id:<repoId> --name feat-x --base-branch origin/main --spec-file "$dir\fullstack.md" --launch
+
+# 中等复杂 PR：Draft PR 推完触发云端 CI 的同一秒，并发起 1 次跨模型轻量 Diff 审（只看 Diff/边界，不复跑全套）
+python -X utf8 -B $flow worker review-backend --run $run --tier standard --scope feat-x --fast --worktree id:<wtId> --spec-file "$dir\review-r1.md" --launch
 ```
 
-写好 `backend.md` / `review-backend.md` / `final.md` 等任务文件后，命令示例为：
-
-```powershell
-# 通道 B（标准单层审）预览：不写文件、不创建 Worker，并显示当前剩余审查轮次
-python -X utf8 -B $flow worker review-backend --run $run --tier standard --scope main --spec-file "$dir\review-backend-r1.md"
-
-# 正式启动
-python -X utf8 -B $flow worker review-backend --run $run --tier standard --scope main --spec-file "$dir\review-backend-r1.md" --launch
-```
-
-- 无 `--launch` 仅预览命令与轮次配额，不写文件、不创建 Worker。仅在确认目标、通道和权限后使用 `--launch`。
-- **`--tier` 单层审查互斥与封顶**：`--tier` 取 `standard`（通道 B）或 `full`（通道 C，默认 `full`）：
-  - `standard`：只允许 `backend / frontend / review-backend / review-frontend`（每个专项审封顶 **2 次启动**），脚本**禁止 `plan` 与 `final`**；
-  - `full`：只允许 `plan`（按需，封顶 **2 次**）+ `backend / frontend` + `final`（封顶 **2 次**），脚本**禁止再叠加 `review-backend / review-frontend`**；
-  - 同一 `(run, scope)` 下脚本还做跨档互斥检查，彻底杜绝先跑专项审再串行叠加第二层 `final`。明确返回 `ok: false` 的失败启动不扣减轮次；触顶时脚本拒绝派工，主控必须立即标 `BLOCKED` 停下向用户汇报。
-- `--scope` 默认为 `main`；同一个 Run 拆出多个独立小 PR、子任务或双方案赛马分支时，可按短名传入 `--scope <短名>` 独立计算审查轮次。
-- 只有 `plan`（按需 1 页纸挑刺/赛马裁判）与 `final`（通道 C 唯一总审）可用 `--opus-exhausted`：当 Opus 5.5 不可用或额度耗尽时切换至 **`GPT-6.3-Astra / xhigh`** 兜底，保持与 Neon 主控的跨厂商独立性。开发与专项审查（`backend`、`frontend`、`review-backend`、`review-frontend`）默认均为 `High`，遇到顽固根因、高危疑难、结论冲突或二次返工时可用 `--escalate` 升至 `xhigh`（Antigravity 界面对应 `Extra high`）。每次复审使用包含最新版本与轮次的新任务书。
-- 默认在当前工作区。已存在的工作区使用 `--worktree` 精确选择器，不得把尚未提交的差异交给看不到它的新 checkout。涉及新子工作区时先按指南读取 `placement-and-remote` 参考，核实 Git 仓库、基线和授权。仅开发角色可用 `--worktree new-child --name 任务名 --base-branch 核实过的基线`（方案赛马时分别为两个候选开发开两棵 `new-child` 隔离工作树并行实现，选出赢家后清理输家工作树）；当由 **Orca Bot（非 Git 家目录）** 跨仓库并发拉起独立轨道时，支持 `--worktree new-top-level --repo <selector> --name 任务名 --base-branch 核实过的基线`（并可附加 `--item <n>` 绑定 Bot 任务卡，同 `--scope <轨名>` 独立计算审查配额）。**基线选择遵循“独立 PR 优先”**：与当前未合入 PR 无代码依赖且不改同一批重构文件的独立任务（如删除无关功能），基线必须选默认主干（如 `origin/main`）开独立分支/PR，不得默认挂在前序 PR 分支上；仅在强依赖前序 PR 或必然产生合并冲突时才基于前序 PR 分支堆叠。普通文件夹留在 `current`，不能自动创建 Git 仓库。
-- 并行任务按本机指南的 `parallel-start` 方式，独立进程启动各自的 Python 命令，保存并检查每个退出状态和回执。不要在此流程里混用其他代理系统。脚本调用原生 `worker-start` 并在 Run 目录保留最终任务书、`.out` 与 `.err`，每份任务书只发一次。启动成功不是审查通过。
-- 逐个处理回执中的 `next`、`failedStage`、未确认状态和真实工作区信息。失败或结果不明，先读对应 CLI 的 `recovery-and-cleanup` 指南，核查 `worker-list`、`worker-show`、`worker-read`，保留原任务书和请求 ID，按原生恢复步骤处理。不得重跑相同启动，不能把超时当作退出。确认原任务已安全结束或已按指南解除后再替补。
-- **返工策略（Fresh subagents + 局部直验）**：
-  - 局部小修复（1～2 个小 Bug、已补红变绿回归测试、修复范围小且不碰高危契约）完成后，由主控亲自重跑测试并核对修复 Diff 直接收口，**免开 `R2` 复审 Worker**；
-  - 较大范围返工或重试默认**新开干净开发 Worker**（带上原任务书、上轮报告与工作区/分支），仅在保留未提交现场或运行进程时用 `orchestration send --environment local --to dispatch:实际ID --subject "返工" --body-file 任务文件` 复用原 Worker；大范围返工复审始终另开独立只读审查 Worker。
-- 提交或开 PR 前，必须先通过 `worker-list` 确认当前工作树无仍在写入的活跃 Worker，再核对 `git status` 与真实 Diff，且严禁 `git add .` 或 `--no-verify` 跳过仓库钩子。
-- 每轮更新 Run 目录下的 `progress.md`，保存项目路径、工作区、所选通道与 `--tier` / `--scope`、基线与版本、需求边界、有效 Git 授权、每个角色的 Task/Dispatch、分支/PR/CI 状态、最近一次构建测试证据、已接受与已驳回（`Dropped`）的审查项、未解决问题和下一动作。推进由总控依据实测与裁决结果决定，不能把审查通过设成只依赖 Task 完成的自动节点。
-- 使用原生通知和唤醒，等待期间按 Orca 指南结束当轮，不写轮询器。恢复前核对 `HEAD`、工作区实际差异和现有 PR，不能沿用旧验收。重启或断电后无法保证自动唤醒，显式恢复目标时只补未完成部分。
+- **单 Worker 端到端（砍掉专门 `ship` 与中小活串行）**：
+  - 中小全栈改动优先派单 `fullstack`（或 `backend`/`frontend`）一次写完、跑通定向红绿自证与快检、获授权直接提交开 Draft/Ready PR 后立刻回传（由主控挂 `watch-pr` 盯云端 CI）；**不再为提交/开 PR 另起专门 `ship` Worker**。
+  - 大需求按不撞文件原则**拆成 2–3 个小 PR（单 PR 尽量 ≤10–15 文件）**，用 `--worktree new-top-level` 并行推进；PR 挂上 CI 即可立即起下一棵树，绝不干等合并。
+- **档位选择**：
+  - `--fast`（`medium`）：配置、脚本、CI、文案、明确小改，以及常规轻量 Diff 审（`fullstack` / `backend` / `frontend` / `review-*` 可用）；
+  - 默认 `high`：常规功能开发、常规跨文件改动；
+  - `--escalate`（`xhigh`）：仅用于顽固根因、复杂并发或高危疑难（与 `--fast` 互斥）；
+  - `--opus-exhausted`：仅 `plan` 与 `final` 可用，Opus 5.5 额度耗尽时切 `GPT-6.3-Astra / xhigh` 保持跨厂商独立。
+- **单层审查互斥与硬封顶（`--tier`）**：
+  - `standard`（通道 B）：允许 `fullstack / backend / frontend / review-backend / review-frontend`，禁用 `plan` 与 `final`；
+  - `full`（通道 C）：允许按需 `plan` + `fullstack / backend / frontend` + `final`，禁用 `review-*`；
+  - **策略默认 1 轮收敛**（代码级硬封顶 2 次防死循环）：1–2 个明确小问题由原 Worker 补修后，**主控直接核验 Diff 与红绿自证收口，免开 R2 复审**；触顶未收敛立即标 `BLOCKED` 交用户拍板。
+- **按需双方案赛马（通道 C 保留）**：
+  - 仅在用户明确点名，或 0→1 核心架构 / 重大路线分歧拿不准时启用；
+  - 开 2 棵 `new-child` 隔离 Worktree（`--scope race-a` 与 `--scope race-b`），分别由跨厂商开发（`Neon` vs `Astra`）并行跑出**可运行成品 + 实跑证据**（不做纸面辩论）；主控（或按需 `plan` 裁判）对比成品选出赢家，立即清理输家 Worktree。
+- **启动提速**：`flow.py worker --launch` 默认直调 `orca orchestration worker-start`（跳过冗余的 `run-current` + `agent models` 两次串行 CLI 查询，单次启动省 20–30 秒）；确需核对模型目录时可加 `--verify-catalog` 或运行 `flow.py doctor`。
+- **基线与 Worktree**：独立任务一律从 `origin/main` 开独立分支/PR，严禁无故堆叠在前序未合 PR 上；优先配合仓库根目录 `orca.yaml` 秒级复用依赖。
+- **恢复与返工**：
+  - 局部小返工（1–2 个明确单点问题）直接复用原 Worker（`orchestration send --environment local --to dispatch:实际ID --subject "补修" --body-file 任务文件`），保留现场省冷启动；
+  - 仅在大范围推倒重来或原 Worker 异常失效时才新开干净 Worker；异常先读 `recovery-and-cleanup` 与 `worker-show`/`worker-read`，严禁盲目重复发车。
+- **原生唤醒、不轮询**：等待 Worker 或 CI 时交还控制权；每轮简要更新 `progress.md` 记录 Run、通道/Scope、Dispatch、PR/CI 与 Accept/Drop 裁决。

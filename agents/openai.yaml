@@ -1,4 +1,4 @@
 interface:
   display_name: "Orca 多模型开发"
-  short_description: "跨项目通用的全旗舰多模型开发：Neon Extra high 轻装三通道调度、单层实证审与 Opus 高危总审"
-  default_prompt: "使用 $orca-flow 在当前工作区按默认最轻原则先亮 3 行调度卡，选定通道 A/B/C，组织开发、硬门禁验证与单层实证审查。"
+  short_description: "跨项目极速多模型开发（v2）：小 PR 并行、单 Worker 端到端、Draft PR 与跨模型轻量审并发、高危单层探针审与按需赛马"
+  default_prompt: "使用 $orca-flow 在当前工作区按默认最轻原则先亮 3 行调度卡，选定通道 A/B/C，组织小 PR 并发开发、红绿自证与轻量跨模型审查。"
