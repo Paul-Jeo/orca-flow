@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 448" width="960" height="448" role="img" aria-label="orca-flow 三通道分级调度与质量前移">
+  <defs>
+    <style>
+      .font { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif; }
+      .title { font-size: 18px; font-weight: 700; fill: #0F172A; }
+      .subtitle { font-size: 12px; font-weight: 400; fill: #64748B; }
+      .lane-title { font-size: 13.5px; font-weight: 700; }
+      .lane-sub { font-size: 11px; font-weight: 500; }
+      .step-title { font-size: 12px; font-weight: 600; fill: #0F172A; }
+      .step-sub { font-size: 10.5px; font-weight: 400; fill: #64748B; }
+      .badge-text { font-size: 10px; font-weight: 700; }
+      .footer-text { font-size: 11.5px; font-weight: 600; fill: #92400E; }
+    </style>
+    <marker id="arr-em" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#059669"/>
+    </marker>
+    <marker id="arr-bl" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0284C7"/>
+    </marker>
+    <marker id="arr-vi" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#7C3AED"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Card Canvas -->
+  <rect x="2" y="2" width="956" height="444" rx="16" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="36" y="40" class="font title">三通道分级调度：不搞一刀切，把等待时间压扁</text>
+  <text x="36" y="61" class="font subtitle">Jinjing 管吞吐（单 Worker 端到端 · 轻量并行）× Poteto 管质量（红绿自证 · 信任金字塔 · 1 秒棘轮）</text>
+
+  <!-- ==================== LANE A: Fast ==================== -->
+  <rect x="36" y="80" width="888" height="78" rx="12" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.4"/>
+  <!-- Left Label -->
+  <rect x="46" y="90" width="154" height="58" rx="8" fill="#D1FAE5"/>
+  <text x="123" y="114" text-anchor="middle" class="font lane-title" fill="#065F46">通道 A · 简单活</text>
+  <text x="123" y="135" text-anchor="middle" class="font lane-sub" fill="#047857">0 独立审 · 0 Opus</text>
+
+  <!-- Step A1 -->
+  <rect x="218" y="94" width="150" height="50" rx="8" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.2"/>
+  <text x="293" y="116" text-anchor="middle" class="font step-title">轻档直做 (--fast)</text>
+  <text x="293" y="134" text-anchor="middle" class="font step-sub">单点小改 / 文案配置</text>
+
+  <line x1="368" y1="119" x2="394" y2="119" stroke="#059669" stroke-width="1.6" marker-end="url(#arr-em)"/>
+
+  <!-- Step A2 -->
+  <rect x="398" y="94" width="176" height="50" rx="8" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.2"/>
+  <text x="486" y="116" text-anchor="middle" class="font step-title">红绿自证 + 3s 快检</text>
+  <text x="486" y="134" text-anchor="middle" class="font step-sub">只跑改动测 · 禁本地全仓</text>
+
+  <line x1="574" y1="119" x2="600" y2="119" stroke="#059669" stroke-width="1.6" marker-end="url(#arr-em)"/>
+
+  <!-- Step A3 -->
+  <rect x="604" y="94" width="134" height="50" rx="8" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.2"/>
+  <text x="671" y="116" text-anchor="middle" class="font step-title">主控审 Diff</text>
+  <text x="671" y="134" text-anchor="middle" class="font step-sub">核验自证与清理</text>
+
+  <line x1="738" y1="119" x2="764" y2="119" stroke="#059669" stroke-width="1.6" marker-end="url(#arr-em)"/>
+
+  <!-- Step A4 -->
+  <rect x="768" y="94" width="142" height="50" rx="8" fill="#059669"/>
+  <text x="839" y="116" text-anchor="middle" class="font step-title" style="fill:#FFFFFF;">云端 CI 合入</text>
+  <text x="839" y="134" text-anchor="middle" class="font step-sub" style="fill:#D1FAE5;">异步全仓兜底</text>
+
+  <!-- ==================== LANE B: Standard Parallel ==================== -->
+  <rect x="36" y="172" width="888" height="114" rx="12" fill="#F0F9FF" stroke="#BAE6FD" stroke-width="1.4"/>
+  <!-- Left Label -->
+  <rect x="46" y="184" width="154" height="90" rx="8" fill="#E0F2FE"/>
+  <text x="123" y="214" text-anchor="middle" class="font lane-title" fill="#075985">通道 B · 常规活</text>
+  <text x="123" y="235" text-anchor="middle" class="font lane-sub" fill="#0369A1">约 80% · 跨模型并行</text>
+  <text x="123" y="255" text-anchor="middle" class="font step-sub" fill="#0284C7">小 PR 主控直审 0 冷启动</text>
+
+  <!-- Step B1 -->
+  <rect x="218" y="196" width="166" height="66" rx="8" fill="#FFFFFF" stroke="#7DD3FC" stroke-width="1.2"/>
+  <text x="301" y="218" text-anchor="middle" class="font step-title">单 Worker 端到端</text>
+  <text x="301" y="236" text-anchor="middle" class="font step-sub">fullstack / backend / frontend</text>
+  <text x="301" y="252" text-anchor="middle" class="font step-sub">写完 + 红绿自证 + 推 Draft PR</text>
+
+  <line x1="384" y1="229" x2="412" y2="229" stroke="#0284C7" stroke-width="1.6" marker-end="url(#arr-bl)"/>
+
+  <!-- Step B2: Parallel Box -->
+  <rect x="416" y="187" width="322" height="90" rx="10" fill="#FFFFFF" stroke="#38BDF8" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <rect x="428" y="178" width="128" height="18" rx="9" fill="#0284C7"/>
+  <text x="492" y="191" text-anchor="middle" class="font badge-text" fill="#FFFFFF">∥ 同秒并发（不干等）</text>
+
+  <rect x="430" y="201" width="294" height="30" rx="6" fill="#F0F9FF" stroke="#BAE6FD" stroke-width="1"/>
+  <text x="577" y="220" text-anchor="middle" class="font step-title" style="font-size:11.5px;">云端并行 CI：跑全仓 / 冻结 / 跨平台回归</text>
+
+  <rect x="430" y="238" width="294" height="30" rx="6" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1"/>
+  <text x="577" y="257" text-anchor="middle" class="font step-title" style="font-size:11.5px;fill:#3730A3;">跨模型轻量 Diff 审（Astra ↔ Neon · 禁重跑全仓）</text>
+
+  <line x1="738" y1="229" x2="764" y2="229" stroke="#0284C7" stroke-width="1.6" marker-end="url(#arr-bl)"/>
+
+  <!-- Step B3 -->
+  <rect x="768" y="204" width="142" height="50" rx="8" fill="#0284C7"/>
+  <text x="839" y="226" text-anchor="middle" class="font step-title" style="fill:#FFFFFF;">双绿自动合入</text>
+  <text x="839" y="244" text-anchor="middle" class="font step-sub" style="fill:#E0F2FE;">Ready PR → main</text>
+
+  <!-- ==================== LANE C: High Risk / Race ==================== -->
+  <rect x="36" y="300" width="888" height="78" rx="12" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1.4"/>
+  <!-- Left Label -->
+  <rect x="46" y="310" width="154" height="58" rx="8" fill="#EDE9FE"/>
+  <text x="123" y="334" text-anchor="middle" class="font lane-title" fill="#5B21B6">通道 C · 高危/0→1</text>
+  <text x="123" y="355" text-anchor="middle" class="font lane-sub" fill="#6D28D9">约 20% · 唯一总审</text>
+
+  <!-- Step C1 -->
+  <rect x="218" y="314" width="150" height="50" rx="8" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="1.2"/>
+  <text x="293" y="336" text-anchor="middle" class="font step-title">1 页 Spec / 赛马</text>
+  <text x="293" y="354" text-anchor="middle" class="font step-sub">重大分歧开双模型赛马</text>
+
+  <line x1="368" y1="339" x2="394" y2="339" stroke="#7C3AED" stroke-width="1.6" marker-end="url(#arr-vi)"/>
+
+  <!-- Step C2 -->
+  <rect x="398" y="314" width="152" height="50" rx="8" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="1.2"/>
+  <text x="474" y="336" text-anchor="middle" class="font step-title">实现 + 红绿自证</text>
+  <text x="474" y="354" text-anchor="middle" class="font step-sub">Astra 后端 / Neon 前端</text>
+
+  <line x1="550" y1="339" x2="576" y2="339" stroke="#7C3AED" stroke-width="1.6" marker-end="url(#arr-vi)"/>
+
+  <!-- Step C3 -->
+  <rect x="580" y="314" width="158" height="50" rx="8" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="1.2"/>
+  <text x="659" y="336" text-anchor="middle" class="font step-title">Opus 唯一 1 层总审</text>
+  <text x="659" y="354" text-anchor="middle" class="font step-sub">高危探针 · 兜底 Astra xhigh</text>
+
+  <line x1="738" y1="339" x2="764" y2="339" stroke="#7C3AED" stroke-width="1.6" marker-end="url(#arr-vi)"/>
+
+  <!-- Step C4 -->
+  <rect x="768" y="314" width="142" height="50" rx="8" fill="#6D28D9"/>
+  <text x="839" y="336" text-anchor="middle" class="font step-title" style="fill:#FFFFFF;">云端 CI 合入</text>
+  <text x="839" y="354" text-anchor="middle" class="font step-sub" style="fill:#EDE9FE;">安全边界兜底</text>
+
+  <!-- ==================== Bottom Ratchet Flywheel ==================== -->
+  <rect x="36" y="392" width="888" height="38" rx="10" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.3"/>
+  <text x="480" y="416" text-anchor="middle" class="font footer-text">质量前移飞轮（Poteto 思路）：每次 Review 抓到共性真坑 → 补 1 条仓库 1 秒自动检查（棘轮）→ 下次写前自动拦死</text>
+</svg>
