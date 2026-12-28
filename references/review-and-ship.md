@@ -43,4 +43,7 @@
   - 需并行跑跨模型轻量 Diff 审时 → 先开 **Draft PR** 触发云端并行 CI，与跨模型审同步进行；两边均通过后执行 `gh pr ready` 触发自动合入；
   - 已由主控直审小 Diff 或已过通道 C `final` 审 → 直接开 **Ready PR** 走云端并行 CI 全绿自动合入（仅当用户要求暂缓合并时保留 Draft）。
 - **PR 正文（防漂移 · ≤ 40 行）**：严格沿用仓库 `.github/pull_request_template.md` 节标题（无模板用 `## Why` / `## What changed` / `## Risk & Rollback` / `## Verification`），UI 改动贴脱敏截图/录屏链接（禁提交图片进 Git），长日志放本地路径或 PR 评论。
-- **CI 盯单**：开 PR 后由主控/Bot 挂原生 `watch-pr` 异步跟踪，失败则按报错定向修复推新 commit（或 `gh run rerun --failed`），绝不带红合并。
+- **CI 盯单与合入后收尾**：开 PR 后由主控/Bot 挂原生 `watch-pr` 异步跟踪，失败则按报错定向修复推新 commit（或 `gh run rerun --failed`），绝不带红合并。合入 `main` 后按 Worktree 分层收尾：
+  - **T1 常驻 `小需求` 树**：清理已合入的 `small/*` 短分支并同步基线，**保留常驻树不删**；
+  - **T2/T3 自动临时树**：保留 **24 小时冷静期** 供验收热续聊微调，**满 24 小时且工作区干净无活跃终端后**由巡检或收口自动执行 `orca worktree rm --worktree "<selector>" --delete-branch --run-hooks` 清理；
+  - **人工手动建的 Worktree**：永久受保护，绝不自动清理。

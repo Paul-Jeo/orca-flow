@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 572" width="960" height="572" role="img" aria-label="orca-flow 整体架构：常驻 Bot 沉淀与临时 Worker 并发">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 572" width="960" height="572" role="img" aria-label="orca-flow 整体架构：常驻 Bot 汇总分发 × 常驻小需求树与自动临时树分层执行">
   <defs>
     <style>
       .font { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif; }
@@ -29,19 +29,19 @@
   <rect x="2" y="2" width="956" height="568" rx="16" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
 
   <!-- Header -->
-  <text x="36" y="40" class="font title">orca-flow 整体架构：常驻 Bot 沉淀 × 临时 Worker 并发</text>
-  <text x="36" y="61" class="font subtitle">人定业务优先级 · 两个常驻 Bot 点对点直连（无中间传话层）· 多棵 Worktree 并行施工</text>
+  <text x="36" y="40" class="font title">orca-flow 整体架构（v2.1）：常驻 Bot 路由分发 × Worktree 分层执行</text>
+  <text x="36" y="61" class="font subtitle">T0 纯文档主会话直办 · T1 复用常驻小需求树起新 Session · T2/T3 自动开临时树并留 24h 冷静期清理（手动树永不删）</text>
 
   <!-- Top Bar: Human Decision Layer -->
   <rect x="36" y="78" width="888" height="38" rx="10" fill="#0F172A"/>
-  <text x="480" y="102" text-anchor="middle" class="font white-bold">人（业务决策层）　·　定今日 P0 方向　·　挑 HTML 设计方案　·　关键卡点拍板</text>
+  <text x="480" y="102" text-anchor="middle" class="font white-bold">人（业务决策层）　·　定 P0 方向与工单　·　挑 HTML 设计方案　·　关键卡点拍板与 24h 验收微调</text>
 
-  <!-- Layer 1 Container: Stateful Bots (drawn BEFORE arrows so arrows stay visible on top) -->
+  <!-- Layer 1 Container: Stateful Bots -->
   <rect x="36" y="140" width="888" height="136" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="5 4"/>
-  <rect x="368" y="130" width="224" height="20" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
-  <text x="480" y="144" text-anchor="middle" class="font layer-tag">LAYER 1 · 常驻 Bot（有状态沉淀）</text>
+  <rect x="352" y="130" width="256" height="20" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="480" y="144" text-anchor="middle" class="font layer-tag">LAYER 1 · 常驻 Bot（汇总分发 · 状态沉淀）</text>
 
-  <!-- Arrows from Human to Layer 1 Bots (fully on top, symmetric, zero collision) -->
+  <!-- Arrows from Human to Layer 1 Bots -->
   <line x1="238" y1="116" x2="238" y2="168" stroke="#64748B" stroke-width="1.6" marker-end="url(#arrow-slate)"/>
   <line x1="722" y1="116" x2="722" y2="168" stroke="#64748B" stroke-width="1.6" marker-end="url(#arrow-slate)"/>
 
@@ -63,10 +63,10 @@
   <!-- Right Bot Card: Dev Bot -->
   <rect x="540" y="172" width="364" height="88" rx="10" fill="#EEF2FF" stroke="#A5B4FC" stroke-width="1.5"/>
   <text x="560" y="198" class="font card-title" fill="#3730A3">研发 Bot</text>
-  <rect x="782" y="182" width="106" height="22" rx="11" fill="#E0E7FF"/>
-  <text x="835" y="197" text-anchor="middle" class="font pill-text" fill="#3730A3">内嵌 orca-flow</text>
-  <text x="560" y="223" class="font card-body">• 管工程规范、仓库卫生与依赖拆解（DAG）</text>
-  <text x="560" y="244" class="font card-body">• 调度后端 / 前端 Worker，并与设计 Bot 互通</text>
+  <rect x="768" y="182" width="120" height="22" rx="11" fill="#E0E7FF"/>
+  <text x="828" y="197" text-anchor="middle" class="font pill-text" fill="#3730A3">T0–T4 路由分发</text>
+  <text x="560" y="223" class="font card-body">• 每日巡检、工单汇总、T0 直办与 T4 只读分诊</text>
+  <text x="560" y="244" class="font card-body">• 按 T1–T3 路由派工、盯 CI 与满 24h 自动收树</text>
 
   <!-- Arrow from Dev Bot to orca-flow Bus -->
   <line x1="722" y1="260" x2="722" y2="294" stroke="#4F46E5" stroke-width="1.8" marker-end="url(#arrow-indigo)"/>
@@ -75,39 +75,39 @@
   <rect x="36" y="298" width="888" height="44" rx="10" fill="#4338CA"/>
   <rect x="48" y="308" width="144" height="24" rx="6" fill="#312E81"/>
   <text x="120" y="324" text-anchor="middle" class="font white-bold">orca-flow · flow.py</text>
-  <text x="214" y="324" class="font white-sub">① 拆互不撞文件的小 PR 并行轨　　② 按角色锁定跨厂商模型（Astra / Neon / Opus）　　③ 单层审互斥 &amp; 2 轮熔断</text>
+  <text x="214" y="324" class="font white-sub">① 判 T0–T4 路由（常驻小需求树 vs 自动并发树）　② 锁定跨厂商模型　③ 单层审互斥 &amp; 2 轮熔断</text>
 
-  <!-- Layer 2 Container: Stateless Worktree Workers (drawn BEFORE distribution rail) -->
+  <!-- Layer 2 Container: Worktree Execution Layer -->
   <rect x="36" y="366" width="888" height="122" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="5 4"/>
-  <rect x="52" y="356" width="308" height="20" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
-  <text x="206" y="370" text-anchor="middle" class="font layer-tag">LAYER 2 · 临时 Worker（隔离 Worktree · 用完即焚）</text>
+  <rect x="52" y="356" width="468" height="20" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="286" y="370" text-anchor="middle" class="font layer-tag">LAYER 2 · Worktree 执行层（常驻小需求树复用 + 自动临时树 24h 后清）</text>
 
-  <!-- Clean Trunk + Distribution Rail from Bus to 3 Parallel Worktrees -->
+  <!-- Clean Trunk + Distribution Rail from Bus to 3 Worktree Modes -->
   <line x1="480" y1="342" x2="480" y2="386" stroke="#4F46E5" stroke-width="1.6"/>
   <line x1="188" y1="386" x2="772" y2="386" stroke="#4F46E5" stroke-width="1.6"/>
   <line x1="188" y1="386" x2="188" y2="402" stroke="#4F46E5" stroke-width="1.6" marker-end="url(#arrow-indigo)"/>
   <line x1="480" y1="386" x2="480" y2="402" stroke="#4F46E5" stroke-width="1.6" marker-end="url(#arrow-indigo)"/>
   <line x1="772" y1="386" x2="772" y2="402" stroke="#4F46E5" stroke-width="1.6" marker-end="url(#arrow-indigo)"/>
 
-  <!-- Worktree Card 1 -->
+  <!-- Worktree Card 1: T1 Reusable Small-Tasks Worktree -->
   <rect x="56" y="406" width="264" height="66" rx="10" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.5"/>
-  <rect x="68" y="416" width="66" height="20" rx="6" fill="#ECFDF5"/>
-  <text x="101" y="430" text-anchor="middle" class="font pill-text" fill="#047857">Track A</text>
-  <text x="144" y="430" class="font card-title" fill="#0F172A" style="font-size:13px;">Worktree 1 · 独立域</text>
-  <text x="68" y="456" class="font card-body">单 Worker 端到端写完 + 本地红绿自证</text>
+  <rect x="68" y="416" width="54" height="20" rx="6" fill="#ECFDF5"/>
+  <text x="95" y="430" text-anchor="middle" class="font pill-text" fill="#047857">T1 · A</text>
+  <text x="132" y="430" class="font card-title" fill="#0F172A" style="font-size:13px;">常驻小需求树（复用）</text>
+  <text x="68" y="456" class="font card-body">每单新 Session + 切短分支 · 永不删树</text>
 
-  <!-- Worktree Card 2 -->
+  <!-- Worktree Card 2: T2 Auto Parallel Worktrees -->
   <rect x="348" y="406" width="264" height="66" rx="10" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="1.5"/>
-  <rect x="360" y="416" width="66" height="20" rx="6" fill="#F0F9FF"/>
-  <text x="393" y="430" text-anchor="middle" class="font pill-text" fill="#0369A1">Track B</text>
-  <text x="436" y="430" class="font card-title" fill="#0F172A" style="font-size:13px;">Worktree 2 · 独立域</text>
+  <rect x="360" y="416" width="54" height="20" rx="6" fill="#F0F9FF"/>
+  <text x="387" y="430" text-anchor="middle" class="font pill-text" fill="#0369A1">T2 · B</text>
+  <text x="424" y="430" class="font card-title" fill="#0F172A" style="font-size:13px;">自动临时树（≤3 轨并行）</text>
   <text x="360" y="456" class="font card-body">Draft PR 跑 CI ∥ 跨模型轻量 Diff 审</text>
 
-  <!-- Worktree Card 3 -->
+  <!-- Worktree Card 3: T3 High Risk / Race Worktrees -->
   <rect x="640" y="406" width="264" height="66" rx="10" fill="#FFFFFF" stroke="#DDD6FE" stroke-width="1.5"/>
-  <rect x="652" y="416" width="66" height="20" rx="6" fill="#F5F3FF"/>
-  <text x="685" y="430" text-anchor="middle" class="font pill-text" fill="#6D28D9">Track C</text>
-  <text x="728" y="430" class="font card-title" fill="#0F172A" style="font-size:13px;">Worktree 3 · 高危 / 赛马</text>
+  <rect x="652" y="416" width="54" height="20" rx="6" fill="#F5F3FF"/>
+  <text x="679" y="430" text-anchor="middle" class="font pill-text" fill="#6D28D9">T3 · C</text>
+  <text x="716" y="430" class="font card-title" fill="#0F172A" style="font-size:13px;">自动临时树（高危/赛马）</text>
   <text x="652" y="456" class="font card-body">Opus 唯一总审 / 双模型成品赛马</text>
 
   <!-- Converging Arrows to Exit Gate -->
@@ -117,5 +117,5 @@
 
   <!-- Bottom Exit Gate & Flywheel -->
   <rect x="36" y="512" width="888" height="40" rx="10" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.4"/>
-  <text x="480" y="537" text-anchor="middle" class="font bar-text">统一合入出口：公共文件 Rebase 守门　→　云端并行 CI 全仓回归　→　合入 main &amp; 清 Worktree　→　踩坑沉成 1 秒棘轮</text>
+  <text x="480" y="537" text-anchor="middle" class="font bar-text">统一合入出口：公共文件 Rebase 守门　→　云端并行 CI　→　自动树合入满 24h 清理（手动树永不删）　→　踩坑沉 1 秒棘轮</text>
 </svg>

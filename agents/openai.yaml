@@ -1,4 +1,4 @@
 interface:
   display_name: "Orca 多模型开发"
-  short_description: "跨项目极速多模型开发（v2）：小 PR 并行、单 Worker 端到端、Draft PR 与跨模型轻量审并发、高危单层探针审与按需赛马"
-  default_prompt: "使用 $orca-flow 在当前工作区按默认最轻原则先亮 3 行调度卡，选定通道 A/B/C，组织小 PR 并发开发、红绿自证与轻量跨模型审查。"
+  short_description: "跨项目极速多模型开发（v2.1）：T0–T4 统一路由、常驻小需求树复用、自动临时树 24h 冷静期清理、Draft PR 与跨模型轻量审并发"
+  default_prompt: "使用 $orca-flow 按 T0–T4 统一路由先亮 3 行调度卡（纯文档直办 / 小需求复用常驻树起新 Session / 常规与高危开自动临时树并在合入满 24h 后清理），组织红绿自证与轻量跨模型审查。"
