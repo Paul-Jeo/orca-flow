@@ -79,8 +79,8 @@
 
   <!-- Layer 2 Container: Worktree Execution Layer -->
   <rect x="36" y="366" width="888" height="122" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="5 4"/>
-  <rect x="52" y="356" width="468" height="20" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
-  <text x="286" y="370" text-anchor="middle" class="font layer-tag">LAYER 2 · Worktree 执行层（常驻小需求树复用 + 自动临时树 24h 后清）</text>
+  <rect x="52" y="356" width="384" height="20" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="244" y="370" text-anchor="middle" class="font layer-tag">LAYER 2 · Worktree 执行层（常驻复用 + 自动树 24h 后清）</text>
 
   <!-- Clean Trunk + Distribution Rail from Bus to 3 Worktree Modes -->
   <line x1="480" y1="342" x2="480" y2="386" stroke="#4F46E5" stroke-width="1.6"/>
