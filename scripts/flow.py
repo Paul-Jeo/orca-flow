@@ -1,4 +1,4 @@
-"""Local Orca role selector, preflight, single-layer review lock, and round-cap guard (v2). Does not commit, publish or merge."""
+"""Local Orca role selector, config.env loader, preflight, single-layer review lock, and round-cap guard (v2.2). Does not commit, publish or merge."""
 import argparse
 import contextlib
 import hashlib
@@ -15,7 +15,7 @@ ASTRA = ("codex", "gpt-6.3-astra")
 NEON = ("antigravity", "gemini-4-neon")
 OPUS = ("antigravity", "claude-opus-5-5")
 # Note: Antigravity displays "Extra high" in Orca UI, while its CLI effort value is "xhigh".
-ROLES = {
+DEFAULT_ROLES = {
     "lead": (*NEON, "xhigh"),
     "plan": (*OPUS, "high"),
     "fullstack": (*ASTRA, "high"),
@@ -25,10 +25,27 @@ ROLES = {
     "review-frontend": (*ASTRA, "high"),
     "final": (*OPUS, "high"),
 }
-EXHAUSTED = {
-    "plan": (*ASTRA, "xhigh"),
-    "final": (*ASTRA, "xhigh"),
+DEFAULT_FALLBACK = (*ASTRA, "xhigh")
+ROLE_ENV_KEYS = {
+    "lead": "ORCA_FLOW_LEAD",
+    "plan": "ORCA_FLOW_PLAN",
+    "fullstack": "ORCA_FLOW_FULLSTACK",
+    "backend": "ORCA_FLOW_BACKEND",
+    "frontend": "ORCA_FLOW_FRONTEND",
+    "review-backend": "ORCA_FLOW_REVIEW_BACKEND",
+    "review-frontend": "ORCA_FLOW_REVIEW_FRONTEND",
+    "final": "ORCA_FLOW_FINAL",
 }
+VALID_EFFORTS = {"none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"}
+VALID_GIT_HOSTS = {"github", "gitea", "gitlab", "local"}
+VALID_CI_MODES = {"cloud", "local"}
+DEFAULT_PR_CLI = {
+    "github": "gh",
+    "gitea": "tea",
+    "gitlab": "glab",
+    "local": "none",
+}
+
 DEVS = {"fullstack", "backend", "frontend"}
 SPECIALISTS = {"review-backend", "review-frontend"}
 ESCALATABLE = DEVS | SPECIALISTS
@@ -73,8 +90,110 @@ ROLES_TEXT = {
         "严禁在本机机械重跑与本次改动无关的全仓套件（全仓回归交云端 CI）。"
     ),
 }
+SKILL_ROOT = Path(__file__).resolve().parent.parent
 STATE = Path.home() / ".local" / "state" / "orca-flow"
-WORKER_RULES_PATH = Path(__file__).resolve().parent.parent / "references" / "worker-rules.md"
+USER_CONFIG_PATH = Path.home() / ".config" / "orca-flow" / "config.env"
+LOCAL_CONFIG_PATH = SKILL_ROOT / "config.env"
+WORKER_RULES_PATH = SKILL_ROOT / "references" / "worker-rules.md"
+
+
+def parse_env_file(path):
+    values = {}
+    for lineno, raw in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), start=1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[7:].strip()
+        if "=" not in line:
+            raise ValueError(f"Invalid config line {path}:{lineno} (expected KEY=VALUE): {raw}")
+        key, val = line.split("=", 1)
+        key = key.strip()
+        val = val.strip()
+        if not key:
+            raise ValueError(f"Empty config key at {path}:{lineno}")
+        if val and val[0] in {"'", '"'}:
+            q = val[0]
+            end = val.find(q, 1)
+            if end == -1:
+                raise ValueError(f"Unterminated quote at {path}:{lineno}")
+            trailing = val[end + 1:].strip()
+            if trailing and not trailing.startswith("#"):
+                raise ValueError(f"Unexpected trailing text at {path}:{lineno}: {trailing}")
+            val = val[1:end]
+        elif " #" in val:
+            val = val.split(" #", 1)[0].strip()
+        if val:
+            values[key] = val
+    return values
+
+
+def parse_role_spec(raw, key, default_effort):
+    parts = [p.strip() for p in raw.split(":")]
+    if len(parts) == 2:
+        agent, model = parts
+        effort = default_effort
+    elif len(parts) == 3:
+        agent, model, effort = parts
+    else:
+        raise ValueError(f"Invalid {key}='{raw}'. Expected 'agent:model:effort' (e.g. codex:gpt-5.4:high).")
+    if not agent or not model:
+        raise ValueError(f"Invalid {key}='{raw}'. Both agent and model must be non-empty.")
+    if effort not in VALID_EFFORTS:
+        raise ValueError(
+            f"Invalid effort '{effort}' in {key}='{raw}'. Allowed: {', '.join(sorted(VALID_EFFORTS))}."
+        )
+    return (agent, model, effort)
+
+
+def load_config(environ=None, user_config_path=None, local_config_path=None):
+    env = os.environ if environ is None else environ
+    u_path = Path(env["ORCA_FLOW_CONFIG"]).expanduser() if env.get("ORCA_FLOW_CONFIG") else (user_config_path or USER_CONFIG_PATH)
+    l_path = local_config_path or LOCAL_CONFIG_PATH
+
+    merged = {}
+    loaded_files = []
+    # Precedence: process env > user config (~/.config/orca-flow/config.env) > skill-local config.env > defaults
+    for path in (l_path, u_path):
+        if path and path.is_file():
+            merged.update(parse_env_file(path))
+            loaded_files.append(str(path))
+    for key in (*ROLE_ENV_KEYS.values(), "ORCA_FLOW_FALLBACK", "ORCA_FLOW_GIT_HOST", "ORCA_FLOW_CI_MODE", "ORCA_FLOW_PR_CLI"):
+        if env.get(key):
+            merged[key] = env[key].strip()
+
+    roles = dict(DEFAULT_ROLES)
+    for role, env_key in ROLE_ENV_KEYS.items():
+        if env_key in merged:
+            roles[role] = parse_role_spec(merged[env_key], env_key, DEFAULT_ROLES[role][2])
+
+    fallback = DEFAULT_FALLBACK
+    if "ORCA_FLOW_FALLBACK" in merged:
+        fallback = parse_role_spec(merged["ORCA_FLOW_FALLBACK"], "ORCA_FLOW_FALLBACK", DEFAULT_FALLBACK[2])
+    exhausted = {"plan": fallback, "final": fallback}
+
+    git_host = merged.get("ORCA_FLOW_GIT_HOST", "github").lower()
+    if git_host not in VALID_GIT_HOSTS:
+        raise ValueError(
+            f"Invalid ORCA_FLOW_GIT_HOST='{git_host}'. Allowed: {', '.join(sorted(VALID_GIT_HOSTS))}."
+        )
+    ci_mode = merged.get("ORCA_FLOW_CI_MODE", "local" if git_host == "local" else "cloud").lower()
+    if ci_mode not in VALID_CI_MODES:
+        raise ValueError(
+            f"Invalid ORCA_FLOW_CI_MODE='{ci_mode}'. Allowed: {', '.join(sorted(VALID_CI_MODES))}."
+        )
+    pr_cli = merged.get("ORCA_FLOW_PR_CLI") or DEFAULT_PR_CLI[git_host]
+
+    return {
+        "roles": roles,
+        "exhausted": exhausted,
+        "fallback": fallback,
+        "gitHost": git_host,
+        "ciMode": ci_mode,
+        "prCli": pr_cli,
+        "configFilesLoaded": loaded_files,
+        "userConfigPath": str(u_path),
+    }
 
 
 def load_worker_rules():
@@ -86,21 +205,42 @@ def load_worker_rules():
     return text
 
 
-def choose(role, exhausted=False, escalate=False, fast=False):
-    if exhausted and role not in EXHAUSTED:
-        raise ValueError("Only plan and final may substitute for Opus 5.5.")
+def choose(role, exhausted=False, escalate=False, fast=False, cfg=None):
+    config = load_config() if cfg is None else cfg
+    if exhausted and role not in config["exhausted"]:
+        raise ValueError("Only plan and final may use --opus-exhausted fallback.")
     if escalate and fast:
         raise ValueError("Cannot combine --fast and --escalate.")
     if escalate and role not in ESCALATABLE:
         raise ValueError("Only developer and specialist review roles may escalate to xhigh.")
     if fast and role not in FAST_ALLOWED:
         raise ValueError("Only developer and specialist review roles may use --fast (medium).")
-    agent, model, effort = (EXHAUSTED if exhausted else ROLES)[role]
+    agent, model, effort = (config["exhausted"] if exhausted else config["roles"])[role]
     if fast:
         effort = "medium"
     elif escalate:
         effort = "xhigh"
     return agent, model, effort
+
+
+def platform_note(cfg):
+    git_host = cfg["gitHost"]
+    ci_mode = cfg["ciMode"]
+    pr_cli = cfg["prCli"]
+    if git_host == "github" and ci_mode == "cloud" and pr_cli == "gh":
+        return None
+    if git_host == "local":
+        return (
+            "【托管与 CI 适配】当前配置为纯本地仓库（gitHost=local, ciMode=local）："
+            "不执行远端推送或 PR 创建；请在本地完成项目规定的最小验证集后直接向主控回报。"
+        )
+    ci_hint = (
+        "仓库有云端 CI，本机仅跑增量快检与受影响定向测试，全仓回归交云端 CI"
+        if ci_mode == "cloud"
+        else "当前为本地验证模式（ciMode=local），请在本机跑完项目规定的最小验证集后汇报"
+    )
+    pr_hint = f"PR CLI 优先使用 `{pr_cli}`（若未登录或无 CLI 则在回报中说明）" if pr_cli != "none" else "不使用 PR CLI"
+    return f"【托管与 CI 适配】当前平台：{git_host}（{pr_hint}）；{ci_hint}。不要硬依赖 GitHub 或 `gh`。"
 
 
 def report(obj):
@@ -143,6 +283,7 @@ def read_orca(*args, with_env=True):
 
 
 def check_ready():
+    cfg = load_config()
     status = read_orca("status", with_env=False)
     runtime = status.get("runtime") or {}
     caller = status.get("caller") or {}
@@ -153,8 +294,15 @@ def check_ready():
     ready = bool(runtime.get("reachable")) and runtime.get("state") == "ready" and caller_live and worker_rules_present
     report({
         "ready": ready,
-        "recommendedLead": list(ROLES["lead"]),
-        "recommendedLeadUiEffort": "Extra high",
+        "recommendedLead": list(cfg["roles"]["lead"]),
+        "recommendedLeadUiEffort": "Extra high" if cfg["roles"]["lead"][2] == "xhigh" else cfg["roles"]["lead"][2],
+        "gitHost": cfg["gitHost"],
+        "ciMode": cfg["ciMode"],
+        "prCli": cfg["prCli"],
+        "configFilesLoaded": cfg["configFilesLoaded"],
+        "userConfigPath": cfg["userConfigPath"],
+        "roles": {k: list(v) for k, v in cfg["roles"].items()},
+        "fallback": list(cfg["fallback"]),
         "orcaVersion": runtime.get("appVersion"),
         "callerLive": caller_live,
         "orcaSessionId": caller.get("orcaSessionId"),
@@ -167,26 +315,36 @@ def check_ready():
 
 
 def doctor():
+    cfg = load_config()
+    roles = cfg["roles"]
+    exhausted = cfg["exhausted"]
+    agents = sorted({v[0] for v in (*roles.values(), *exhausted.values())})
     catalogs = {}
-    for agent in ("codex", "antigravity"):
+    for agent in agents:
         result = read_orca("agent", "models", "--agent", agent, "--worktree", "current")
         catalogs[agent] = {m["id"]: {e["value"] for e in m.get("efforts", [])} for m in result["models"]}
     choices = {
-        **ROLES,
-        **{r + "-fast": choose(r, fast=True) for r in sorted(FAST_ALLOWED)},
-        **{r + "-fallback": v for r, v in EXHAUSTED.items()},
-        **{r + "-escalated": choose(r, escalate=True) for r in sorted(ESCALATABLE)},
+        **roles,
+        **{r + "-fast": choose(r, fast=True, cfg=cfg) for r in sorted(FAST_ALLOWED)},
+        **{r + "-fallback": v for r, v in exhausted.items()},
+        **{r + "-escalated": choose(r, escalate=True, cfg=cfg) for r in sorted(ESCALATABLE)},
     }
     missing = [name for name, (agent, model, effort) in choices.items()
-               if effort not in catalogs[agent].get(model, set())]
-    opus_available = "high" in catalogs[OPUS[0]].get(OPUS[1], set())
-    fallback_ready = "xhigh" in catalogs[ASTRA[0]].get(ASTRA[1], set())
+               if effort not in catalogs.get(agent, {}).get(model, set())]
+    final_spec = roles["final"]
+    fb_spec = cfg["fallback"]
+    final_available = final_spec[2] in catalogs.get(final_spec[0], {}).get(final_spec[1], set())
+    fallback_ready = fb_spec[2] in catalogs.get(fb_spec[0], {}).get(fb_spec[1], set())
     report({
-        "recommendedLead": list(ROLES["lead"]),
-        "recommendedLeadUiEffort": "Extra high",
-        "roles": choices,
+        "recommendedLead": list(roles["lead"]),
+        "gitHost": cfg["gitHost"],
+        "ciMode": cfg["ciMode"],
+        "prCli": cfg["prCli"],
+        "configFilesLoaded": cfg["configFilesLoaded"],
+        "agentsChecked": agents,
+        "roles": {k: list(v) for k, v in choices.items()},
         "missing": missing,
-        "opusAvailable": opus_available,
+        "finalAvailable": final_available,
         "fallbackReady": fallback_ready,
         "quotaChecked": False,
     })
@@ -204,7 +362,6 @@ def count_started_dispatches(root, role, scope):
         try:
             data = json.loads(out_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
-            # Unknown/truncated receipt still counts so coordinator inspects recovery instead of looping.
             count += 1
             continue
         if isinstance(data, dict) and data.get("ok") is False:
@@ -243,7 +400,6 @@ def scope_lock(root, scope, timeout=10.0, stale_seconds=60.0):
 
 
 def check_review_guards(root, tier, scope, role):
-    # Single-layer mutual exclusion across tiers within the same (run, scope).
     if role == "final":
         if any(count_started_dispatches(root, r, scope) > 0 for r in SPECIALISTS):
             raise ValueError(
@@ -266,8 +422,9 @@ def check_review_guards(root, tier, scope, role):
     return cap, prior_starts
 
 
-def worker(args):
-    agent, model, effort = choose(args.role, args.opus_exhausted, args.escalate, args.fast)
+def worker(args, cfg=None):
+    config = load_config() if cfg is None else cfg
+    agent, model, effort = choose(args.role, args.opus_exhausted, args.escalate, args.fast, cfg=config)
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,119}", args.run):
         raise ValueError("Invalid run ID.")
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,59}", args.scope):
@@ -297,6 +454,9 @@ def worker(args):
         ROLES_TEXT[args.role],
         worker_rules,
     ]
+    p_note = platform_note(config)
+    if p_note:
+        header_parts.append(p_note)
     if args.role in SPECIALISTS | {"final"}:
         header_parts.append(
             "【轻量聚焦 · 对抗式实证审查铁律】只报告 PASS、FAIL 或 BLOCKED。"
@@ -332,8 +492,13 @@ def worker(args):
             "tier": args.tier,
             "scope": args.scope,
             "role": args.role,
+            "agent": agent,
             "model": model,
             "effort": effort,
+            "gitHost": config["gitHost"],
+            "ciMode": config["ciMode"],
+            "prCli": config["prCli"],
+            "configFilesLoaded": config["configFilesLoaded"],
             "priorStarts": prior_starts,
             "roundCap": cap,
             "workerRulesLoaded": True,
@@ -342,6 +507,7 @@ def worker(args):
             "roleBrief": header,
         })
         return True
+    fb_agent, fb_model, fb_effort = config["fallback"]
     if args.verify_catalog:
         if read_orca("orchestration", "run-current").get("runId") != args.run:
             raise ValueError("Wrong coordinator Run. Check run-current, do not start a duplicate.")
@@ -349,13 +515,12 @@ def worker(args):
                             "current" if args.worktree in {"new-child", "new-top-level"} else args.worktree)
         if not any(m["id"] == model and any(e["value"] == effort for e in m.get("efforts", []))
                    for m in catalog["models"]):
-            if model == OPUS[1] and not args.opus_exhausted:
+            if args.role in config["exhausted"] and not args.opus_exhausted:
                 raise ValueError(
-                    "Requested model claude-opus-5-5 unavailable. If Opus 5.5 is unavailable or out of quota, "
-                    "retry with --opus-exhausted to fall back to GPT-6.3-Astra / xhigh."
+                    f"Requested model {model} unavailable. Retry with --opus-exhausted to fall back to "
+                    f"{fb_agent}:{fb_model}:{fb_effort}."
                 )
             raise ValueError("Requested model or effort unavailable. No substitution.")
-    # Atomically re-check guards and reserve spec + receipt slots per (run, scope) before launching.
     with scope_lock(root, args.scope):
         check_review_guards(root, args.tier, args.scope, args.role)
         if target.exists() or target.with_suffix(".out").exists():
@@ -366,7 +531,6 @@ def worker(args):
             pass
         with target.with_suffix(".err").open("xb"):
             pass
-    # A lost receipt is an unknown dispatch. Keep the exact brief and never retry blindly.
     with target.with_suffix(".out").open("wb") as out, target.with_suffix(".err").open("wb") as err:
         p = subprocess.run(cmd, stdout=out, stderr=err)
     for ext, stream in [(".out", sys.stdout), (".err", sys.stderr)]:
@@ -374,10 +538,10 @@ def worker(args):
         if data:
             stream.buffer.write(data)
             stream.flush()
-    if p.returncode != 0 and model == OPUS[1] and not args.opus_exhausted:
+    if p.returncode != 0 and args.role in config["exhausted"] and not args.opus_exhausted:
         print(
-            "orca-flow hint: if claude-opus-5-5 is unavailable or out of quota, retry with --opus-exhausted "
-            "(falls back to GPT-6.3-Astra / xhigh).",
+            f"orca-flow hint: if {model} is unavailable or out of quota, retry with --opus-exhausted "
+            f"(falls back to {fb_agent}:{fb_model}:{fb_effort}).",
             file=sys.stderr,
         )
     return p.returncode == 0
@@ -386,8 +550,8 @@ def worker(args):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest="action", required=True)
-    sub.add_parser("check", help="Check local Orca runtime and session readiness.")
-    sub.add_parser("doctor", help="Check this workspace's live model catalogs, without sending tasks.")
+    sub.add_parser("check", help="Check local Orca runtime, config.env and session readiness.")
+    sub.add_parser("doctor", help="Check this workspace's live model catalogs for configured agents, without sending tasks.")
     w = sub.add_parser("worker", help="Default is preview. --launch starts one supervised worker.")
     w.add_argument("role", choices=tuple(ROLES_TEXT))
     w.add_argument("--run", required=True)

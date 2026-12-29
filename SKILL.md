@@ -3,7 +3,7 @@ name: orca-flow
 description: 在本机 Orca 中执行跨项目通用的全旗舰多模型开发流程（v2.1 统一路由实战版）。用户说“按 Orca 流程”“多模型开发”“主规划模式”，或在 Orca 主控/研发 Bot 中提出新项目搭建、功能开发、Bug 排障、架构重构或双方案赛马时使用。以 T0–T4 统一任务路由串联「常驻小需求 Worktree 复用」「多轨自动临时 Worktree 并发 + 24h 冷静期自动清理（手动树永不删）」与 Poteto 的信任金字塔、当场红绿自证、跨模型轻量实证审及秒级棘轮。普通技术咨询、单纯查看设置、独立 Worker 任务不触发派工。
 ---
 
-# Orca 多模型开发（v2.1）
+# Orca 多模型开发（v2.2）
 
 跨项目、跨工作区通用的全旗舰多模型开发流程，仅在当前工作区和本次需求范围内生效。严格保留用户指定的范围、只读限制和 Git 授权边界。工作语言默认中文。
 
@@ -61,9 +61,12 @@ python -X utf8 -B $flow check
 | `plan`（按需） | Antigravity · Claude Opus 5.5 `High` | `--opus-exhausted` → Astra `xhigh` | 仅通道 C 的 0→1 一页纸挑刺或赛马裁判，非必走 |
 | `final`（高危） | Antigravity · Claude Opus 5.5 `High`（新会话） | `--opus-exhausted` → Astra `xhigh` | 通道 C 唯一单层总审；兜底切 Astra 保持与 Neon 主控跨厂商独立 |
 
-- **Opus 5.5 精准刀刃与兜底**：仅在通道 C 高危红线、用户点名或主力 `xhigh` 连败 2 次时启用；额度耗尽加 `--opus-exhausted` 切 **`GPT-6.3-Astra / xhigh`**。
+- **Opus 5.5 精准刀刃与兜底**：仅在通道 C 高危红线、用户点名或主力 `xhigh` 连败 2 次时启用；额度耗尽加 `--opus-exhausted` 切兜底模型（默认 `GPT-6.3-Astra / xhigh`）。
+- **用户自定义模型与 Git 平台（外置 `.env`）**：上述模型映射与 Git/CI 平台均支持在 `~/.config/orca-flow/config.env` 覆盖（模板见 [config.env.example](config.env.example)，优先级：`系统环境变量 > ~/.config/orca-flow/config.env > Skill 目录 config.env > 内置默认`），支持单模型 / 双模型 / 多模型与 `github` / `gitea` / `gitlab` / `local`。
 
 ## 按需读取卡片（触及对应阶段时才读）
+
+- **首次初始化、模型重配与 Gitea/CI 适配**：[对话式引导配置手册](references/setup-guide.md) — 用户要求配置模型、适配自建 Gitea/GitLab 或补齐最小 CI 模板时读取。
 
 - **子 Worker 公共底线**：[Worker 公共底线](references/worker-rules.md) — `flow.py` 自动注入任务书头部，主控无需手抄。
 - **派工、常驻树复用、赛马与恢复**：[本机派工和恢复](references/dispatch.md) — 进入 T1–T3 派工、常驻 `小需求` 树防呆、24h 冷静期清理、双 Worktree 赛马或返工恢复时读取。
