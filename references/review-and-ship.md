@@ -39,9 +39,9 @@
 
 - **小 PR 优先**：单 PR 聚焦单一主题、尽量控制在 ≤10–15 文件；大需求拆成 2–3 个不撞文件的独立分支从 `origin/main` 并行开 PR，绝不把 40–60 个文件攒成一个巨无霸 PR。
 - **单 Worker 直发（砍掉专门 `ship` Worker）**：获用户授权走 PR 流程时，由负责编码的 Worker 自清完直接按路径显式 `git add`（严禁 `git add .` / `-A` / `--no-verify`）、写 `type(scope): subject` + 2–3 句因果正文、推送分支并开 PR 后**立刻回传**（不轮询 CI）。
-- **Draft PR 与 Ready PR 节奏**：
-  - 需并行跑跨模型轻量 Diff 审时 → 先开 **Draft PR** 触发云端并行 CI，与跨模型审同步进行；两边均通过后执行 `gh pr ready` 触发自动合入；
-  - 已由主控直审小 Diff 或已过通道 C `final` 审 → 直接开 **Ready PR** 走云端并行 CI 全绿自动合入（仅当用户要求暂缓合并时保留 Draft）。
+- **Draft PR 与 Ready PR 节奏（严防 CI 空转与中途取消重跑）**：
+  - **T1 小需求 / 明确止血 Bug / 已过审 PR** → 按 PR 模板一次写齐正文，**直接开 Ready PR** 走云端并行 CI 全绿自动合入，严禁先开 Draft 再二次改正文/补切状态空耗 10+ 分钟；
+  - **T2 中等复杂 PR（需并行跑跨模型轻量 Diff 审）** → 先开 **Draft PR** 触发云端并行 CI，与跨模型审同步进行；若 0 阻断直接 `gh pr ready` 合入；若 R1 审出小修并由原 Worker 补修，避免“先 `push` 让 CI 跑一半再延迟执行 `gh pr ready` 触发整轮 CI 被 `CANCELLED` 重头跑”——应先由主控核验本地补修 Diff 后**紧接一次性完成 `gh pr ready` + `push`（或推完前即先转 Ready）**，保证最终提交只跑 1 轮完整 CI。
 - **PR 正文（防漂移 · ≤ 40 行）**：严格沿用仓库 `.github/pull_request_template.md` 节标题（无模板用 `## Why` / `## What changed` / `## Risk & Rollback` / `## Verification`），UI 改动贴脱敏截图/录屏链接（禁提交图片进 Git），长日志放本地路径或 PR 评论。
 - **CI 盯单与合入后收尾**：开 PR 后由主控/Bot 挂原生 `watch-pr` 异步跟踪，失败则按报错定向修复推新 commit（或 `gh run rerun --failed`），绝不带红合并。合入 `main` 后按 Worktree 分层收尾：
   - **T1 常驻 `小需求` 树**：清理已合入的 `small/*` 短分支并同步基线，**保留常驻树不删**；

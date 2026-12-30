@@ -24,16 +24,18 @@ python -X utf8 -B $flow worker fullstack --run $run --tier standard --scope feat
 python -X utf8 -B $flow worker review-backend --run $run --tier standard --scope feat-x --fast --worktree "id:<wtId>" --spec-file "$dir\review-r1.md" --launch
 ```
 
-### T1 常驻 `小需求` Worktree 3 条防呆护栏
+### T1 常驻 `小需求` Worktree 4 条防呆与提速护栏
 
-固定复用一棵常驻 `小需求` Worktree 省去了反复建删树与依赖初始化，但派工时必须严守 3 条护栏防撞车、防脏状态：
+固定复用一棵常驻 `小需求` Worktree 省去了反复建删树与依赖初始化，但派工时必须严守 4 条护栏防撞车、防脏状态、防 PR 空转：
 
 1. **派前自动检忙与验净**：派发前先查 `orca worktree ps` 与 `git -C "<小需求路径>" status --porcelain`，确认**无活跃 Worker 且工作区 100% 干净**才派进去；若正忙或有人工未提交改动，绝不硬塞（改为排队或升格 T2 另开临时树）。
 2. **每单全新 Session + 独立短分支**：`flow.py --worktree <小需求选择器>` 会启动全新的独立 Session（上下文零污染）；任务书首条强制要求 Worker 开工先执行 `git fetch origin && git checkout -B small/<短名> origin/main`，绝不在旧分支上反复堆叠多次 PR。PR 合入 `main` 后切回基线并删除已合入的 `small/*` 短分支。
-3. **永久不删常驻树**：常驻 `小需求` 树属于人工维护的固定工作树，**绝不对其执行 `orca worktree rm`**。
+3. **一次写齐模板直开 Ready PR（禁绕 Draft 空转）**：T1 小需求与明确止血 Bug 获授权开 PR 时，直接要求 Worker 按仓库 PR 模板一次写齐 4 节正文并开 **Ready PR**，禁止先开 Draft 再二次改正文/重跑 CI 拖慢交付。
+4. **永久不删常驻树**：常驻 `小需求` 树属于人工维护的固定工作树，**绝不对其执行 `orca worktree rm`**。
 
 ### T2 / T3 自动临时 Worktree 生命周期（24h 冷静期 + 手动树红线）
 
+- **止血单与 UI 预览解耦 + 独立小 Bug 优先并行**：混合需求清单里，零争议止血 Bug（如 415/崩溃）第一时间单独发车，绝不捆在等待 UI 预览/大方案确认的审批卡里干等；互不撞文件的独立 Bug 在 ≤3 轨并发上限内直接拆轨并行，避免人为捆大包串行。
 - **单 Worker 端到端（砍掉专门 `ship` 与中小活串行）**：
   - 中小全栈改动优先派单 `fullstack`（或 `backend`/`frontend`）一次写完、跑通定向红绿自证与快检、获授权直接提交开 Draft/Ready PR 后立刻回传（由主控挂 `watch-pr` 盯云端 CI）；**不再为提交/开 PR 另起专门 `ship` Worker**。
   - 大需求按不撞文件原则**拆成 2–3 个小 PR（单 PR 尽量 ≤10–15 文件）**，用 `--worktree new-top-level` 并行推进；PR 挂上 CI 即可立即起下一棵树，绝不干等合并。
